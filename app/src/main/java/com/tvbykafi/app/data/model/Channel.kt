@@ -11,5 +11,7 @@ data class Channel(
     val logo: String = "",
     val url: String = "",
     val category: String = "General",
-    val group: String = ""
+    val group: String = "",
+    val status: String = "live",
+    val drmLicenseUrl: String = ""
 ) : Parcelable

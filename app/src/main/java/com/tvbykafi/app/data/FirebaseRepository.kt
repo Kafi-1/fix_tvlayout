@@ -4,8 +4,13 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.tvbykafi.app.data.model.AppConfig
+import com.tvbykafi.app.data.model.Channel
 import com.tvbykafi.app.data.model.PaymentRequest
 import com.tvbykafi.app.data.model.User
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class FirebaseRepository private constructor() {
 
@@ -24,6 +29,42 @@ class FirebaseRepository private constructor() {
     private val usersCol = db.collection("users")
     private val settingsDoc = db.document("settings/app_config")
     private val paymentCol = db.collection("payment_requests")
+
+    private val playlistRepo = PlaylistRepository.getInstance()
+    private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+
+    // =================== CHANNELS (M3U playlist) ===================
+
+    fun fetchChannels(
+        onSuccess: (List<Channel>) -> Unit,
+        onError: () -> Unit = {}
+    ) {
+        scope.launch {
+            try {
+                onSuccess(playlistRepo.fetchPlaylist())
+            } catch (_: Exception) {
+                onError()
+            }
+        }
+    }
+
+    fun fetchCategories(
+        onSuccess: (List<String>) -> Unit,
+        onError: () -> Unit = {}
+    ) {
+        scope.launch {
+            try {
+                val channels = playlistRepo.fetchPlaylist()
+                onSuccess(channels.map { it.category }.distinct().sorted())
+            } catch (_: Exception) {
+                onError()
+            }
+        }
+    }
+
+    fun clearCache() {
+        playlistRepo.clearCache()
+    }
 
     // =================== AUTH ===================
 
