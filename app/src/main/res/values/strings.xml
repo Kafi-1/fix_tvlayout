@@ -91,4 +91,12 @@
     <string name="search_hint_playlist">Search name or number…</string>
     <string name="press_back_to_close">Press BACK to close</string>
     <string name="menu_refresh_playlist">Refresh Playlist</string>
+
+    <!-- On-screen Numpad -->
+    <string name="numpad_title">Channel Number</string>
+    <string name="numpad_hint">Number likhun, GO chapun</string>
+    <string name="numpad_del">DEL</string>
+    <string name="numpad_go">GO</string>
+    <string name="channel_not_found">Channel পাওয়া যায়নি!</string>
+    <string name="volume_hold_hint">Numpad খুলছে…</string>
 </resources>

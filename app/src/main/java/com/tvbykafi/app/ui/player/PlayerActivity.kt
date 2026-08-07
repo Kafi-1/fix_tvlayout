@@ -1,6 +1,7 @@
 package com.tvbykafi.app.ui.player
 
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -12,6 +13,7 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -64,6 +66,10 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var errorOverlay: LinearLayout
     private lateinit var playlistOverlay: View
     private lateinit var settingsOverlay: LinearLayout
+    private lateinit var numpadOverlay: View
+    private lateinit var tvNumpadDisplay: TextView
+    private lateinit var tvNotFound: TextView
+    private lateinit var tvVolumeHint: TextView
 
     // Channel Info views
     private lateinit var tvInfoChno: TextView
@@ -104,12 +110,27 @@ class PlayerActivity : AppCompatActivity() {
     private var currentChannelIndex = 0
     private var isPlaylistVisible = false
     private var isSettingsVisible = false
+    private var isNumpadVisible = false
     private var playlistActiveCategory = "ALL"
 
     // Number input state
     private var numberBuffer = StringBuilder()
     private val numberHandler = Handler(Looper.getMainLooper())
     private val numberTimeout = 1500L
+
+    // On-screen numpad state
+    private val numpadBuffer = StringBuilder()
+    private val numpadHandler = Handler(Looper.getMainLooper())
+    private val numpadTimeout = 2000L
+
+    // Volume-Down long-press (opens numpad)
+    private val volumeHoldHandler = Handler(Looper.getMainLooper())
+    private val volumeHoldDelay = 1600L
+    private var volumeHoldTriggered = false
+    private var volumeHoldActive = false
+
+    // Not-found message
+    private val notFoundHandler = Handler(Looper.getMainLooper())
 
     // Fast browse state
     private var isFastBrowsing = false
@@ -146,6 +167,7 @@ class PlayerActivity : AppCompatActivity() {
         initViews()
         setupPlaylist()
         setupSettings()
+        setupNumpad()
         startUserListener()
         startNetworkMonitor()
         loadPlaylist()
@@ -161,6 +183,10 @@ class PlayerActivity : AppCompatActivity() {
         errorOverlay = findViewById(R.id.errorOverlay)
         playlistOverlay = findViewById(R.id.playlistOverlay)
         settingsOverlay = findViewById(R.id.settingsOverlay)
+        numpadOverlay = findViewById(R.id.numpadOverlay)
+        tvNumpadDisplay = findViewById(R.id.tvNumpadDisplay)
+        tvNotFound = findViewById(R.id.tvNotFound)
+        tvVolumeHint = findViewById(R.id.tvVolumeHint)
 
         tvInfoChno = findViewById(R.id.tvInfoChno)
         tvInfoName = findViewById(R.id.tvInfoName)
@@ -250,7 +276,19 @@ class PlayerActivity : AppCompatActivity() {
         val index = allChannels.indexOfFirst { it.chno == chno }
         if (index >= 0) {
             playChannel(index)
+        } else {
+            showChannelNotFound(chno)
         }
+    }
+
+    private fun showChannelNotFound(chno: Int) {
+        if (isFinishing || isDestroyed) return
+        tvNotFound.text = getString(R.string.channel_not_found) + "  #" + chno
+        tvNotFound.visibility = View.VISIBLE
+        notFoundHandler.removeCallbacksAndMessages(null)
+        notFoundHandler.postDelayed({
+            if (!isFinishing && !isDestroyed) tvNotFound.visibility = View.GONE
+        }, 2000)
     }
 
     private fun switchChannel(direction: Int) {
@@ -602,6 +640,106 @@ class PlayerActivity : AppCompatActivity() {
         settingsOverlay.visibility = View.GONE
     }
 
+    // =================== ON-SCREEN NUMPAD ===================
+
+    private fun setupNumpad() {
+        val digitMap = mapOf(
+            R.id.btnNum0 to 0, R.id.btnNum1 to 1, R.id.btnNum2 to 2,
+            R.id.btnNum3 to 3, R.id.btnNum4 to 4, R.id.btnNum5 to 5,
+            R.id.btnNum6 to 6, R.id.btnNum7 to 7, R.id.btnNum8 to 8,
+            R.id.btnNum9 to 9
+        )
+        for ((id, value) in digitMap) {
+            findViewById<Button>(id).setOnClickListener { onNumpadDigit(value) }
+        }
+        findViewById<Button>(R.id.btnNumDel).setOnClickListener { onNumpadDel() }
+        findViewById<Button>(R.id.btnNumGo).setOnClickListener { onNumpadGo() }
+    }
+
+    private fun showNumpad() {
+        if (isNumpadVisible) return
+        if (isPlaylistVisible) hidePlaylist()
+        if (isSettingsVisible) hideSettings()
+        isNumpadVisible = true
+        numpadBuffer.clear()
+        updateNumpadDisplay()
+        numpadOverlay.visibility = View.VISIBLE
+        findViewById<Button>(R.id.btnNum1).requestFocus()
+    }
+
+    private fun hideNumpad() {
+        isNumpadVisible = false
+        numpadOverlay.visibility = View.GONE
+        numpadHandler.removeCallbacksAndMessages(null)
+        numpadBuffer.clear()
+    }
+
+    private fun onNumpadDigit(digit: Int) {
+        if (numpadBuffer.length >= 4) return
+        numpadBuffer.append(digit)
+        updateNumpadDisplay()
+        scheduleNumpadJump()
+    }
+
+    private fun onNumpadDel() {
+        if (numpadBuffer.isNotEmpty()) {
+            numpadBuffer.deleteCharAt(numpadBuffer.length - 1)
+            updateNumpadDisplay()
+        }
+        scheduleNumpadJump()
+    }
+
+    private fun onNumpadGo() {
+        numpadHandler.removeCallbacksAndMessages(null)
+        val chno = numpadBuffer.toString().toIntOrNull()
+        hideNumpad()
+        if (chno != null) playByChno(chno)
+    }
+
+    private fun updateNumpadDisplay() {
+        tvNumpadDisplay.text = if (numpadBuffer.isEmpty()) "" else numpadBuffer.toString()
+    }
+
+    private fun scheduleNumpadJump() {
+        numpadHandler.removeCallbacksAndMessages(null)
+        if (numpadBuffer.isEmpty()) return
+        numpadHandler.postDelayed({
+            val chno = numpadBuffer.toString().toIntOrNull()
+            hideNumpad()
+            if (chno != null) playByChno(chno)
+        }, numpadTimeout)
+    }
+
+    // Volume-Down long-press → numpad
+    private fun startVolumeHold() {
+        volumeHoldActive = true
+        volumeHoldTriggered = false
+        tvVolumeHint.visibility = View.VISIBLE
+        volumeHoldHandler.removeCallbacksAndMessages(null)
+        volumeHoldHandler.postDelayed({
+            volumeHoldTriggered = true
+            tvVolumeHint.visibility = View.GONE
+            showNumpad()
+        }, volumeHoldDelay)
+    }
+
+    private fun cancelVolumeHold() {
+        volumeHoldHandler.removeCallbacksAndMessages(null)
+        tvVolumeHint.visibility = View.GONE
+        if (!volumeHoldTriggered) {
+            try {
+                val am = getSystemService(AUDIO_SERVICE) as AudioManager
+                am.adjustStreamVolume(
+                    AudioManager.STREAM_MUSIC,
+                    AudioManager.ADJUST_LOWER,
+                    AudioManager.FLAG_SHOW_UI
+                )
+            } catch (_: Exception) {}
+        }
+        volumeHoldTriggered = false
+        volumeHoldActive = false
+    }
+
     // =================== FIREBASE USER LISTENER ===================
 
     private fun startUserListener() {
@@ -681,6 +819,13 @@ class PlayerActivity : AppCompatActivity() {
             else -> -1
         }
 
+        // Numpad open → route keys to numpad
+        if (isNumpadVisible) {
+            if (keyCode == KeyEvent.KEYCODE_BACK) { hideNumpad(); return true }
+            if (digit >= 0) { onNumpadDigit(digit); return true }
+            return super.onKeyDown(keyCode, event)
+        }
+
         if (digit >= 0 && !isPlaylistVisible && !isSettingsVisible) {
             onNumberKey(digit)
             return true
@@ -704,6 +849,7 @@ class PlayerActivity : AppCompatActivity() {
             // Back → close overlays or exit
             KeyEvent.KEYCODE_BACK -> {
                 when {
+                    isNumpadVisible -> { hideNumpad(); true }
                     isSettingsVisible -> { hideSettings(); true }
                     isPlaylistVisible -> { hidePlaylist(); true }
                     else -> { finish(); true }
@@ -717,6 +863,14 @@ class PlayerActivity : AppCompatActivity() {
                     isSettingsVisible -> { hideSettings(); true }
                     else -> { showSettings(); true }
                 }
+            }
+
+            // Volume Down → hold 1.6s opens numpad; quick tap lowers volume
+            KeyEvent.KEYCODE_VOLUME_DOWN -> {
+                if (!isPlaylistVisible && !isSettingsVisible) {
+                    if (event?.repeatCount == 0) startVolumeHold()
+                    true
+                } else super.onKeyDown(keyCode, event)
             }
 
             // Channel +
@@ -776,6 +930,10 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN && volumeHoldActive) {
+            cancelVolumeHold()
+            return true
+        }
         if (isFastBrowsing &&
             (keyCode == KeyEvent.KEYCODE_CHANNEL_UP || keyCode == KeyEvent.KEYCODE_CHANNEL_DOWN)) {
             stopFastBrowse()
@@ -837,6 +995,9 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         numberHandler.removeCallbacksAndMessages(null)
+        numpadHandler.removeCallbacksAndMessages(null)
+        volumeHoldHandler.removeCallbacksAndMessages(null)
+        notFoundHandler.removeCallbacksAndMessages(null)
         fastBrowseHandler.removeCallbacksAndMessages(null)
         retryHandler.removeCallbacksAndMessages(null)
         infoHandler.removeCallbacksAndMessages(null)

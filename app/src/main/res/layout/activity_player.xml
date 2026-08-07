@@ -454,4 +454,183 @@
             android:focusable="true" />
     </LinearLayout>
 
+    <!-- Volume-Hold Hint (bottom center, yellow) -->
+    <TextView
+        android:id="@+id/tvVolumeHint"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="60dp"
+        android:background="@drawable/bg_hint_yellow"
+        android:text="@string/volume_hold_hint"
+        android:textColor="@color/bg_black"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="10dp"
+        android:visibility="gone" />
+
+    <!-- Channel Not Found Overlay (center toast) -->
+    <TextView
+        android:id="@+id/tvNotFound"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/bg_card"
+        android:text="@string/channel_not_found"
+        android:textColor="@color/text_error"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:paddingHorizontal="32dp"
+        android:paddingVertical="20dp"
+        android:visibility="gone" />
+
+    <!-- On-Screen Numpad Overlay (full-screen dim + centered pad) -->
+    <FrameLayout
+        android:id="@+id/numpadOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#CC000000"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <!-- Title -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:text="@string/numpad_title"
+                android:textColor="@color/text_hint"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:textAllCaps="true"
+                android:letterSpacing="0.1" />
+
+            <!-- Display -->
+            <TextView
+                android:id="@+id/tvNumpadDisplay"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/bg_input"
+                android:gravity="center"
+                android:minHeight="56dp"
+                android:paddingHorizontal="16dp"
+                android:text=""
+                android:textColor="@color/accent_orange"
+                android:textSize="34sp"
+                android:textStyle="bold" />
+
+            <!-- Row 1: 1 2 3 -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnNum1"
+                    style="@style/NumpadKey"
+                    android:text="1" />
+
+                <Button
+                    android:id="@+id/btnNum2"
+                    style="@style/NumpadKey"
+                    android:text="2" />
+
+                <Button
+                    android:id="@+id/btnNum3"
+                    style="@style/NumpadKey"
+                    android:text="3" />
+            </LinearLayout>
+
+            <!-- Row 2: 4 5 6 -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnNum4"
+                    style="@style/NumpadKey"
+                    android:text="4" />
+
+                <Button
+                    android:id="@+id/btnNum5"
+                    style="@style/NumpadKey"
+                    android:text="5" />
+
+                <Button
+                    android:id="@+id/btnNum6"
+                    style="@style/NumpadKey"
+                    android:text="6" />
+            </LinearLayout>
+
+            <!-- Row 3: 7 8 9 -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnNum7"
+                    style="@style/NumpadKey"
+                    android:text="7" />
+
+                <Button
+                    android:id="@+id/btnNum8"
+                    style="@style/NumpadKey"
+                    android:text="8" />
+
+                <Button
+                    android:id="@+id/btnNum9"
+                    style="@style/NumpadKey"
+                    android:text="9" />
+            </LinearLayout>
+
+            <!-- Row 4: DEL 0 GO -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnNumDel"
+                    style="@style/NumpadKey"
+                    android:text="@string/numpad_del"
+                    android:textColor="@color/text_error"
+                    android:textSize="18sp" />
+
+                <Button
+                    android:id="@+id/btnNum0"
+                    style="@style/NumpadKey"
+                    android:text="0" />
+
+                <Button
+                    android:id="@+id/btnNumGo"
+                    style="@style/NumpadKey"
+                    android:text="@string/numpad_go"
+                    android:textColor="@color/accent_green"
+                    android:textSize="18sp" />
+            </LinearLayout>
+
+            <!-- Hint -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="12dp"
+                android:text="@string/numpad_hint"
+                android:textColor="@color/text_hint"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </FrameLayout>
+
 </FrameLayout>
