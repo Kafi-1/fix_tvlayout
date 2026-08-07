@@ -897,23 +897,25 @@ class PlayerActivity : AppCompatActivity() {
                 } else super.onKeyDown(keyCode, event)
             }
 
-            // D-pad Right → next channel (when no overlay)
-            KeyEvent.KEYCODE_DPAD_RIGHT -> {
+            // D-pad Up / Right → next channel (when no overlay)
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_RIGHT -> {
                 if (!isPlaylistVisible && !isSettingsVisible) {
                     switchChannel(1); true
                 } else super.onKeyDown(keyCode, event)
             }
 
-            // D-pad Left → prev channel (when no overlay)
-            KeyEvent.KEYCODE_DPAD_LEFT -> {
+            // D-pad Down → prev channel (when no overlay)
+            KeyEvent.KEYCODE_DPAD_DOWN -> {
                 if (!isPlaylistVisible && !isSettingsVisible) {
                     switchChannel(-1); true
                 } else super.onKeyDown(keyCode, event)
             }
 
-            // D-pad Up/Down → navigate overlays, or do nothing
-            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
-                super.onKeyDown(keyCode, event)
+            // D-pad Left → open numpad (when no overlay)
+            KeyEvent.KEYCODE_DPAD_LEFT -> {
+                if (!isPlaylistVisible && !isSettingsVisible) {
+                    showNumpad(); true
+                } else super.onKeyDown(keyCode, event)
             }
 
             // Play/Pause
